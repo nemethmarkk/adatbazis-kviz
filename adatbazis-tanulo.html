@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adatbázis tanuló kvíz</title>
+<style>
+:root{
+  --bg:#f6f5f1;--card:#fff;--ink:#1c2230;--mute:#6a7283;--line:#e4e2da;
+  --accent:#3b5bdb;--accent-soft:#e8edff;--ok:#2f9e63;--ok-soft:#e3f6ec;--bad:#d6455d;--bad-soft:#fdeaee;
+  --shadow:0 1px 2px rgba(20,25,40,.05),0 8px 30px rgba(20,25,40,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12151c;--card:#1a1f2a;--ink:#e8eaf0;--mute:#98a0b3;--line:#2a3140;
+  --accent:#7b95ff;--accent-soft:#222b4a;--ok:#4cc58a;--ok-soft:#183328;--bad:#ff7a90;--bad-soft:#3a1b24;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 30px rgba(0,0,0,.3);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px}
+h1{font-size:1.25rem;margin:0;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:.9rem}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:20px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:var(--shadow)}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:99px;margin-bottom:12px}
+.q{font-size:1.2rem;font-weight:650;line-height:1.4;margin:0 0 20px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;cursor:pointer;transition:border-color .15s,background .15s,transform .05s}
+.opt:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+.opt:active:not(:disabled){transform:scale(.995)}
+.opt:disabled{cursor:default}
+.opt .k{flex:none;width:26px;height:26px;border-radius:8px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:.8rem;font-weight:700;color:var(--mute)}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.ok .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--bad-soft)}
+.opt.bad .k{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.dim{opacity:.55}
+.expl{margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--accent-soft);font-size:.95rem;display:none}
+.expl.show{display:block}
+.expl b{display:block;margin-bottom:2px}
+.row{display:flex;justify-content:space-between;gap:10px;margin-top:20px;align-items:center}
+.btn{font:inherit;font-weight:600;border:0;border-radius:11px;padding:11px 20px;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.score{font-size:3.2rem;font-weight:750;letter-spacing:-.03em;margin:4px 0}
+.center{text-align:center}
+.mist{text-align:left;margin-top:22px;display:grid;gap:10px}
+.mist div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.93rem}
+.mist small{color:var(--mute);display:block;margin-top:3px}
+.hint{color:var(--mute);font-size:.85rem;margin-top:14px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:.8em}
+.hide{display:none}
+@media(max-width:480px){.card{padding:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Adatbázis-tervezés · tanuló kvíz</h1>
+    <span class="sub" id="counter"></span>
+  </header>
+  <div class="bar"><i id="prog"></i></div>
+  <main id="app"></main>
+</div>
+
+<script>
+const DATA = [
+ // Anomáliák
+ {t:"Anomáliák",q:"Mi okozza az adatbázis-anomáliákat?",a:"Rosszul megtervezett adatszerkezet és fölösleges adatismétlődés (redundancia)",w:["Az adatbázis-kezelő rendszer hardveres hibája","Túl sok felhasználó egyidejű hozzáférése","Az indexek hiánya"],e:"Akkor lépnek fel, amikor különálló ténytípusokat egyetlen közös táblázatban tárolunk, így az adatok ismétlődnek."},
+ {t:"Anomáliák",q:"Hány fő típusát különböztetjük meg az adatbázis-anomáliáknak?",a:"Három: bővítési, törlési és módosítási",w:["Kettő: törlési és módosítási","Négy: bővítési, törlési, módosítási és lekérdezési","Öt"],e:"A három fő típus a bővítési (beszúrási), a törlési és a módosítási anomália."},
+ {t:"Anomáliák",q:"Melyik anomália az, amikor egy új adatot nem tudunk felvenni, mert hozzá egy másik, tőle független adatot is meg kellene adni?",a:"Bővítési (beszúrási) anomália",w:["Törlési anomália","Módosítási anomália","Lekérdezési anomália"],e:"Például egy új témakör (pl. „Szoftvertesztelés”) nem vehető fel, amíg nem tartozik hozzá legalább egy tananyag azonosítóval és címmel."},
+ {t:"Anomáliák",q:"Egy közös táblában töröljük az utolsó „Matematika” témájú tananyag sorát, és a témakör is eltűnik a rendszerből. Melyik anomália ez?",a:"Törlési anomália",w:["Bővítési anomália","Módosítási anomália","Ez nem anomália, hanem normális működés"],e:"A sor törlésekor nem szándékolt módon más, értékes információ (a témakör neve) is véglegesen elvész."},
+ {t:"Anomáliák",q:"Egy témakör nevét 12 sorban kellett átírni, de egyet kihagytunk. Ugyanahhoz a kódhoz így két különböző elnevezés tartozik. Melyik anomália ez?",a:"Módosítási anomália",w:["Bővítési anomália","Törlési anomália","Kulcsütközési anomália"],e:"Ha egy többször eltárolt adat módosításakor akár egy sor kimarad, az adatbázis inkonzisztenssé válik."},
+ {t:"Anomáliák",q:"Mi a megoldás az anomáliákra a forrás szerint?",a:"A táblák szétbontása (dekompozíció), majd szükség esetén JOIN-nal újraegyesítés",w:["Az összes adat egyetlen nagy táblába gyűjtése","Több index létrehozása","Az adatok titkosítása"],e:"A tábla szétbontása után a JOIN a lekérdezés idejére újra egyetlen közös nézetté állítja össze az adatokat."},
+ // JOIN
+ {t:"JOIN",q:"Mire való a JOIN művelet?",a:"A külön táblákban tárolt adatokat a lekérdezés idejére egyetlen közös nézetté állítja össze",w:["Új táblát hoz létre a lemezen","Törli a redundáns sorokat","Indexet készít a gyorsabb kereséshez"],e:"A JOIN (összekapcsolás) a dekompozíció után teszi lehetővé az adatok újraegyesítését lekérdezéskor."},
+ {t:"JOIN",q:"Mi biztosítja a kapcsolatot a táblák között a relációs modellben?",a:"A táblákban szereplő közös értékek (logikai hivatkozások)",w:["Fizikai mutatók a lemezen","Az indexek sorrendje","A táblák neve"],e:"A relációs modellben nincsenek fizikai mutatók; a kapcsolatot a közös mezők értékei adják."},
+ {t:"JOIN",q:"A TANANYAG tábla témakör_kód mezője mire hivatkozik?",a:"A TÉMAKÖR tábla témakör_kód mezőjére",w:["A TANANYAG tábla azonosítójára","Egy index nevére","A témakör címére a TANANYAG táblában"],e:"Ez a közös mező teszi lehetővé a két tábla sorainak párosítását."},
+ {t:"JOIN",q:"Hogyan párosítja a rendszer a sorokat a JOIN során?",a:"A megegyező értékű közös mezők alapján",w:["A sorok fizikai sorrendje alapján","A táblák mérete alapján","Véletlenszerűen"],e:"Megkeresi a tananyag sorában lévő témakör_kód értéket (pl. ab), majd a témakör táblában azt a sort, ahol ez szintén ab."},
+ {t:"JOIN",q:"Mit lát a felhasználó a JOIN eredményeként?",a:"Egy összetett táblázatot, amelyben pl. a tananyag címe és a témakör neve együtt jelenik meg",w:["Csak a TÉMAKÖR tábla sorait","Két külön, egymástól független táblát","Hibaüzenetet, ha a táblák különböznek"],e:"Például: „SQL JOIN gyakorlás – Adatbázis-kezelés”."},
+ {t:"JOIN",q:"Hogyan tárolja az adatbázis a témakörök neveit a JOIN használata mellett?",a:"A háttérben külön, redundancia nélkül",w:["Minden tananyag sora mellett","Az eredménytáblában tartósan","Titkosítva egy külön fájlban"],e:"A nevet nem kell minden tananyag sora mellé elmenteni, így elkerülhetők az anomáliák."},
+ // Tervezés lépései
+ {t:"Tervezés",q:"Hány lépésből áll az adatbázis-tervezési folyamat a forrás szerint?",a:"Hat",w:["Három","Négy","Nyolc"],e:"Igények → koncepcionális tervezés → DBMS-típus → logikai → fizikai tervezés → megvalósítás és adatbetöltés."},
+ {t:"Tervezés",q:"Mi a tervezési folyamat első lépése?",a:"Az igények összegyűjtése",w:["A táblák létrehozása","Az indexek kiválasztása","A DBMS telepítése"],e:"Fel kell mérni, mit kell rögzíteni, és milyen kérdésekre kell tudnia válaszolni a rendszernek."},
+ {t:"Tervezés",q:"Mi a koncepcionális tervezés eredménye?",a:"Magas szintű, megvalósítástól független modell (pl. ER vagy EER) és a lekérdezési sémák",w:["Relációs táblák kulcsokkal","Fizikai fájlstruktúra indexekkel","Betöltött adatok"],e:"A koncepcionális modell független a felületektől és a konkrét megvalósítástól."},
+ {t:"Tervezés",q:"Melyik a helyes sorrend?",a:"Koncepcionális → DBMS-típus kiválasztása → logikai → fizikai tervezés",w:["Logikai → koncepcionális → fizikai → DBMS-típus","DBMS-típus → koncepcionális → fizikai → logikai","Fizikai → logikai → koncepcionális → DBMS-típus"],e:"A 2. lépés a koncepcionális tervezés, a 3. a DBMS-típus kiválasztása, a 4. a logikai, az 5. a fizikai tervezés."},
+ {t:"Tervezés",q:"Mi történik az utolsó, 6. lépésben?",a:"A szerkezet és az eljárások létrehozása a DBMS-ben, majd az adatok betöltése",w:["Az igények felmérése","Az ER-modell megrajzolása","Az indexek tervezése papíron"],e:"A megvalósítás és az adatok betöltése zárja a folyamatot."},
+ {t:"Tervezés",q:"Melyik alapelv emelendő ki a tervezési folyamatban?",a:"A koncepcionális és logikai tervezés megelőzi a technikai döntéseket",w:["Először a fizikai megvalósítást kell eldönteni","Az indexeket kell elsőként megtervezni","A szakterület megértése másodlagos"],e:"Először a szakterületet és az üzleti szabályokat kell megérteni, és csak utána dönteni a megvalósítás részleteiről."},
+ // Logikai vs fizikai
+ {t:"Logikai vs fizikai",q:"Melyik lépés a logikai tervezés?",a:"A 4. lépés",w:["A 2. lépés","Az 5. lépés","A 6. lépés"],e:"A logikai tervezés a koncepcionális séma alapján megalkotja a választott adatmodellnek megfelelő logikai sémát."},
+ {t:"Logikai vs fizikai",q:"Mit határoz meg a logikai tervezés?",a:"A táblákat, oszlopokat, adattípusokat, korlátozó feltételeket és a kulcsokkal megvalósított kapcsolatokat",w:["A fájlstruktúrákat és az indexeket","A lemezen való elhelyezést","Csak az üzleti igényeket"],e:"Arra válaszol, hogy milyen logikai szerkezetbe és kapcsolatokba szervezzük az adatokat."},
+ {t:"Logikai vs fizikai",q:"Mit határoz meg a fizikai tervezés?",a:"A tárolási szerkezeteket, fájlstruktúrákat, hozzáférési módokat és indexeket",w:["Az egyedeket és a kapcsolatokat","Az üzleti szabályokat","A táblák közötti logikai hivatkozásokat"],e:"A logikai modellt illeszti a kiválasztott DBMS technikai sajátosságaihoz."},
+ {t:"Logikai vs fizikai",q:"Melyik kérdésre válaszol a fizikai tervezés?",a:"Hogyan helyezkednek el fizikailag az adatok a háttértáron, és hogyan érhetők el optimálisan?",w:["Mely táblákra és kapcsolatokra van szükség?","Mit kell rögzíteni a rendszerben?","Melyik egyed melyik másikhoz tartozik?"],e:"A „mely táblák kellenek” kérdés logikai szintű, az „index melyik fájlszerkezetet használja” fizikai szintű."},
+ {t:"Logikai vs fizikai",q:"Mit biztosít a fizikai szint finomhangolása (pl. új index létrehozása)?",a:"A fizikai adatfüggetlenséget",w:["A logikai adatfüggetlenséget","Az anomáliák megszüntetését","A koncepcionális séma módosítását"],e:"A tárolás módosulhat anélkül, hogy a koncepcionális sémát vagy az alkalmazásokat át kellene írni."},
+ {t:"Logikai vs fizikai",q:"Mihez kapcsolódik a logikai adatfüggetlenség?",a:"Az adatszerkezet változása csak a metaadatokat érinti, az alkalmazást nem",w:["A fájlok lemezen való elhelyezésének változásához","Az indexek számának növeléséhez","A DBMS cseréjéhez"],e:"A logikai szint módosításai a logikai adatfüggetlenséghez, a fizikai szinté a fizikai adatfüggetlenséghez kapcsolódnak."},
+ // ER
+ {t:"ER-modell",q:"Melyik tervezési szinten helyezkedik el az ER-modell?",a:"Koncepcionális szinten",w:["Logikai szinten","Fizikai szinten","A megvalósítás szintjén"],e:"Az ER-modell a DBMS-től és a technikai megvalósítástól függetlenül, magas szinten ábrázolja a szakterületet."},
+ {t:"ER-modell",q:"Mi az egyed (entity) az ER-modellben?",a:"A szakterület elkülöníthető, önállóan létező objektuma vagy fogalma",w:["Egy tábla egyik oszlopa","Két tábla közötti hivatkozás","Egy index típusa"],e:"A forrás példái: TANANYAG és TÉMAKÖR."},
+ {t:"ER-modell",q:"Mit ír le a kapcsolat (relationship) az ER-modellben?",a:"Az egyedek közötti viszonyokat, pl. hogy egy tananyag egy témakörhöz tartozik",w:["Az egyedek tulajdonságait","Az adatok fizikai tárolását","Az egyediségi szabályokat"],e:"A kapcsolat megadja, hogyan viszonyulnak az egyedek egymáshoz."},
+ {t:"ER-modell",q:"Melyik az egyed tulajdonsága (attribútuma) a forrás példái közül?",a:"A tananyag azonosítója, címe vagy nehézségi szintje",w:["A TÉMAKÖR tábla","A tananyag–témakör kapcsolat","Az index"],e:"Az attribútumok az egyedeket vagy kapcsolatokat jellemző adatok."},
+ {t:"ER-modell",q:"Mi a korlátozó feltétel (constraint) az ER-modellben?",a:"Az adatokra vonatkozó üzleti és egyediségi szabályok, pl. a tananyag azonosítójának egyedisége",w:["Az adatok mennyiségi korlátja a lemezen","A lekérdezések maximális száma","A felhasználók jogosultságai"],e:"Ide tartozik például az is, hogy a hivatkozott témakörkódnak léteznie kell."},
+ {t:"ER-modell",q:"Mi az ER-modell szerepe a tervezési folyamatban?",a:"Híd az igényfelmérés és a logikai séma kialakítása között",w:["Az adatok betöltését végzi","Csak a fizikai tárolást írja le","A DBMS-típus kiválasztását helyettesíti"],e:"Sorrend: igények felmérése (1.) → ER/EER modell (2.) → logikai séma, pl. relációs táblák (4.)."}
+];
+
+const N = DATA.length; // 30
+const LET = ["A","B","C","D"];
+const app = document.getElementById("app");
+const prog = document.getElementById("prog");
+const counter = document.getElementById("counter");
+let order, idx, score, mistakes, answered, cur;
+
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a };
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let best = null;
+try { best = localStorage.getItem("adatb_best"); } catch(e){}
+
+function start(only){
+  order = only ? shuffle(only) : shuffle(DATA.map((_,i)=>i));
+  idx = 0; score = 0; mistakes = []; render();
+}
+function home(){
+  prog.style.width="0"; counter.textContent="";
+  app.innerHTML = `<div class="card center">
+    <span class="tag">Tanulókvíz</span>
+    <h2 style="margin:6px 0 8px;font-size:1.6rem">Adatbázis-tervezés alapjai</h2>
+    <p class="sub" style="max-width:480px;margin:0 auto 22px">${N} kérdés: anomáliák, JOIN, a tervezés lépései, logikai és fizikai tervezés, ER-modell. Minden válasz után magyarázatot kapsz.</p>
+    <button class="btn" id="go">Kezdés</button>
+    ${best?`<p class="hint">Eddigi legjobb eredményed: <b>${esc(best)}</b></p>`:""}
+    <p class="hint">Billentyűk: <kbd>1</kbd>–<kbd>4</kbd> válasz, <kbd>Enter</kbd> következő</p>
+  </div>`;
+  document.getElementById("go").onclick = () => start();
+}
+function render(){
+  if (idx >= order.length) return finish();
+  const d = DATA[order[idx]];
+  const opts = shuffle([{x:d.a,ok:true},...d.w.map(x=>({x,ok:false}))]);
+  cur = {d,opts}; answered = false;
+  prog.style.width = (idx/order.length*100)+"%";
+  counter.textContent = `${idx+1} / ${order.length}`;
+  app.innerHTML = `<div class="card">
+    <span class="tag">${esc(d.t)}</span>
+    <h2 class="q">${esc(d.q)}</h2>
+    <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${LET[i]}</span><span>${esc(o.x)}</span></button>`).join("")}</div>
+    <div class="expl" id="ex"><b id="exh"></b>${esc(d.e)}</div>
+    <div class="row"><span class="sub">Pontszám: ${score}</span><button class="btn" id="next" disabled>${idx===order.length-1?"Eredmény":"Következő"}</button></div>
+  </div>`;
+  app.querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.i));
+  document.getElementById("next").onclick = () => { idx++; render(); };
+}
+function pick(i){
+  if (answered) return; answered = true;
+  const {d,opts} = cur, good = opts[i].ok;
+  if (good) score++; else mistakes.push(order[idx]);
+  app.querySelectorAll(".opt").forEach((b,j) => {
+    b.disabled = true;
+    if (opts[j].ok) b.classList.add("ok");
+    else if (j===i) b.classList.add("bad");
+    else b.classList.add("dim");
+  });
+  document.getElementById("exh").textContent = good ? "Helyes!" : "Nem egészen.";
+  document.getElementById("ex").classList.add("show");
+  const n = document.getElementById("next"); n.disabled = false; n.focus();
+}
+function finish(){
+  prog.style.width="100%"; counter.textContent="Kész";
+  const pct = Math.round(score/order.length*100);
+  const full = order.length===N;
+  if (full){ const s = `${score}/${N}`; try{ if(!best || score>parseInt(best)){ localStorage.setItem("adatb_best", s); best=s; } }catch(e){} }
+  const msg = pct===100?"Hibátlan, kiváló munka!":pct>=80?"Nagyon jó eredmény!":pct>=60?"Jó alap, érdemes még átnézni a hibákat.":"Még gyakorolj, menni fog!";
+  app.innerHTML = `<div class="card center">
+    <span class="tag">Eredmény</span>
+    <div class="score">${score} / ${order.length}</div>
+    <p class="sub">${pct}% · ${msg}</p>
+    <div class="row" style="justify-content:center;flex-wrap:wrap">
+      ${mistakes.length?`<button class="btn" id="redo">Hibák gyakorlása (${mistakes.length})</button>`:""}
+      <button class="btn ghost" id="again">Újrakezdés</button>
+    </div>
+    ${mistakes.length?`<div class="mist">${mistakes.map(m=>`<div><b>${esc(DATA[m].q)}</b><small>Helyes: ${esc(DATA[m].a)}</small></div>`).join("")}</div>`:""}
+  </div>`;
+  const r = document.getElementById("redo"); if (r){ const m = mistakes.slice(); r.onclick = () => start(m); }
+  document.getElementById("again").onclick = () => start();
+}
+document.addEventListener("keydown", e => {
+  if (!cur || !app.querySelector(".opt")) return;
+  if (!answered && e.key>="1" && e.key<="4"){ const i=+e.key-1; if (i<cur.opts.length) pick(i); }
+  else if (answered && e.key==="Enter"){ const n=document.getElementById("next"); if(n && document.activeElement!==n) n.click(); }
+});
+home();
+</script>
+</body>
+</html>
